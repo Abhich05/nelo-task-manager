@@ -1,7 +1,7 @@
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { v4 as uuidv4 } from 'uuid';
-import { getDatabase } from '../database/init.js';
+import { dbRun, dbGet, saveDatabase } from '../database/init.js';
 
 const JWT_SECRET = process.env.JWT_SECRET || 'default-secret-change-in-production';
 const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || '7d';
@@ -9,10 +9,9 @@ const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || '7d';
 export const register = async (req, res, next) => {
   try {
     const { email, password, name } = req.body;
-    const db = getDatabase();
     
     // Check if user already exists
-    const existingUser = db.prepare('SELECT id FROM users WHERE email = ?').get(email);
+    const existingUser = dbGet('SELECT id FROM users WHERE email = ?', [email]);
     if (existingUser) {
       return res.status(409).json({ error: 'User with this email already exists' });
     }
@@ -23,10 +22,10 @@ export const register = async (req, res, next) => {
     
     // Create user
     const userId = uuidv4();
-    db.prepare(`
+    dbRun(`
       INSERT INTO users (id, email, password, name)
       VALUES (?, ?, ?, ?)
-    `).run(userId, email, hashedPassword, name);
+    `, [userId, email, hashedPassword, name]);
     
     // Generate token
     const token = jwt.sign({ userId, email }, JWT_SECRET, { expiresIn: JWT_EXPIRES_IN });
@@ -44,10 +43,9 @@ export const register = async (req, res, next) => {
 export const login = async (req, res, next) => {
   try {
     const { email, password } = req.body;
-    const db = getDatabase();
     
     // Find user
-    const user = db.prepare('SELECT * FROM users WHERE email = ?').get(email);
+    const user = dbGet('SELECT * FROM users WHERE email = ?', [email]);
     if (!user) {
       return res.status(401).json({ error: 'Invalid email or password' });
     }
@@ -77,8 +75,7 @@ export const login = async (req, res, next) => {
 
 export const getProfile = async (req, res, next) => {
   try {
-    const db = getDatabase();
-    const user = db.prepare('SELECT id, email, name, created_at FROM users WHERE id = ?').get(req.user.userId);
+    const user = dbGet('SELECT id, email, name, created_at FROM users WHERE id = ?', [req.user.userId]);
     
     if (!user) {
       return res.status(404).json({ error: 'User not found' });

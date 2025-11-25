@@ -1,10 +1,9 @@
 import { v4 as uuidv4 } from 'uuid';
-import { getDatabase } from '../database/init.js';
+import { dbRun, dbGet, dbAll } from '../database/init.js';
 
 // Get all tasks for the authenticated user with filtering and search
 export const getTasks = async (req, res, next) => {
   try {
-    const db = getDatabase();
     const userId = req.user.userId;
     const { status, priority, search, sortBy = 'created_at', sortOrder = 'desc' } = req.query;
     
@@ -36,9 +35,9 @@ export const getTasks = async (req, res, next) => {
     const sanitizedSortBy = validSortColumns.includes(sortBy) ? sortBy : 'created_at';
     const sanitizedSortOrder = validSortOrders.includes(sortOrder.toLowerCase()) ? sortOrder : 'desc';
     
-    query += ` ORDER BY ${sanitizedSortBy} ${sanitizedSortOrder}`;
+    query += ` ORDER BY ${sanitizedSortBy} ${sanitizedSortOrder.toUpperCase()}`;
     
-    const tasks = db.prepare(query).all(...params);
+    const tasks = dbAll(query, params);
     
     res.json({ tasks, count: tasks.length });
   } catch (error) {
@@ -49,11 +48,10 @@ export const getTasks = async (req, res, next) => {
 // Get a single task by ID
 export const getTask = async (req, res, next) => {
   try {
-    const db = getDatabase();
     const { id } = req.params;
     const userId = req.user.userId;
     
-    const task = db.prepare('SELECT * FROM tasks WHERE id = ? AND user_id = ?').get(id, userId);
+    const task = dbGet('SELECT * FROM tasks WHERE id = ? AND user_id = ?', [id, userId]);
     
     if (!task) {
       return res.status(404).json({ error: 'Task not found' });
@@ -68,19 +66,18 @@ export const getTask = async (req, res, next) => {
 // Create a new task
 export const createTask = async (req, res, next) => {
   try {
-    const db = getDatabase();
     const userId = req.user.userId;
     const { title, description, status = 'pending', priority = 'medium', due_date } = req.body;
     
     const taskId = uuidv4();
     const now = new Date().toISOString();
     
-    db.prepare(`
+    dbRun(`
       INSERT INTO tasks (id, user_id, title, description, status, priority, due_date, created_at, updated_at)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-    `).run(taskId, userId, title, description || null, status, priority, due_date || null, now, now);
+    `, [taskId, userId, title, description || null, status, priority, due_date || null, now, now]);
     
-    const task = db.prepare('SELECT * FROM tasks WHERE id = ?').get(taskId);
+    const task = dbGet('SELECT * FROM tasks WHERE id = ?', [taskId]);
     
     res.status(201).json({ message: 'Task created successfully', task });
   } catch (error) {
@@ -91,13 +88,12 @@ export const createTask = async (req, res, next) => {
 // Update a task
 export const updateTask = async (req, res, next) => {
   try {
-    const db = getDatabase();
     const { id } = req.params;
     const userId = req.user.userId;
     const { title, description, status, priority, due_date } = req.body;
     
     // Check if task exists and belongs to user
-    const existingTask = db.prepare('SELECT * FROM tasks WHERE id = ? AND user_id = ?').get(id, userId);
+    const existingTask = dbGet('SELECT * FROM tasks WHERE id = ? AND user_id = ?', [id, userId]);
     
     if (!existingTask) {
       return res.status(404).json({ error: 'Task not found' });
@@ -105,11 +101,11 @@ export const updateTask = async (req, res, next) => {
     
     const now = new Date().toISOString();
     
-    db.prepare(`
+    dbRun(`
       UPDATE tasks 
       SET title = ?, description = ?, status = ?, priority = ?, due_date = ?, updated_at = ?
       WHERE id = ? AND user_id = ?
-    `).run(
+    `, [
       title ?? existingTask.title,
       description !== undefined ? description : existingTask.description,
       status ?? existingTask.status,
@@ -118,9 +114,9 @@ export const updateTask = async (req, res, next) => {
       now,
       id,
       userId
-    );
+    ]);
     
-    const task = db.prepare('SELECT * FROM tasks WHERE id = ?').get(id);
+    const task = dbGet('SELECT * FROM tasks WHERE id = ?', [id]);
     
     res.json({ message: 'Task updated successfully', task });
   } catch (error) {
@@ -131,11 +127,10 @@ export const updateTask = async (req, res, next) => {
 // Toggle task status
 export const toggleTaskStatus = async (req, res, next) => {
   try {
-    const db = getDatabase();
     const { id } = req.params;
     const userId = req.user.userId;
     
-    const existingTask = db.prepare('SELECT * FROM tasks WHERE id = ? AND user_id = ?').get(id, userId);
+    const existingTask = dbGet('SELECT * FROM tasks WHERE id = ? AND user_id = ?', [id, userId]);
     
     if (!existingTask) {
       return res.status(404).json({ error: 'Task not found' });
@@ -151,11 +146,11 @@ export const toggleTaskStatus = async (req, res, next) => {
     const newStatus = statusCycle[existingTask.status] || 'pending';
     const now = new Date().toISOString();
     
-    db.prepare(`
+    dbRun(`
       UPDATE tasks SET status = ?, updated_at = ? WHERE id = ? AND user_id = ?
-    `).run(newStatus, now, id, userId);
+    `, [newStatus, now, id, userId]);
     
-    const task = db.prepare('SELECT * FROM tasks WHERE id = ?').get(id);
+    const task = dbGet('SELECT * FROM tasks WHERE id = ?', [id]);
     
     res.json({ message: 'Task status toggled successfully', task });
   } catch (error) {
@@ -166,17 +161,16 @@ export const toggleTaskStatus = async (req, res, next) => {
 // Delete a task
 export const deleteTask = async (req, res, next) => {
   try {
-    const db = getDatabase();
     const { id } = req.params;
     const userId = req.user.userId;
     
-    const existingTask = db.prepare('SELECT * FROM tasks WHERE id = ? AND user_id = ?').get(id, userId);
+    const existingTask = dbGet('SELECT * FROM tasks WHERE id = ? AND user_id = ?', [id, userId]);
     
     if (!existingTask) {
       return res.status(404).json({ error: 'Task not found' });
     }
     
-    db.prepare('DELETE FROM tasks WHERE id = ? AND user_id = ?').run(id, userId);
+    dbRun('DELETE FROM tasks WHERE id = ? AND user_id = ?', [id, userId]);
     
     res.json({ message: 'Task deleted successfully' });
   } catch (error) {

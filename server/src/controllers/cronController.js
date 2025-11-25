@@ -1,4 +1,4 @@
-import { getDatabase } from '../database/init.js';
+import { dbAll } from '../database/init.js';
 
 // Mock email sending function - logs to console for demo purposes
 const sendMockEmail = (user, tasks) => {
@@ -28,15 +28,13 @@ const sendMockEmail = (user, tasks) => {
 
 // Process task reminders
 export const processTaskReminders = () => {
-  const db = getDatabase();
-  
   // Get all users with pending or in-progress tasks
-  const users = db.prepare(`
+  const users = dbAll(`
     SELECT DISTINCT u.id, u.email, u.name 
     FROM users u
     INNER JOIN tasks t ON t.user_id = u.id
     WHERE t.status != 'completed'
-  `).all();
+  `, []);
   
   const results = {
     usersNotified: 0,
@@ -46,7 +44,7 @@ export const processTaskReminders = () => {
   
   users.forEach(user => {
     // Get pending/in-progress tasks for this user
-    const tasks = db.prepare(`
+    const tasks = dbAll(`
       SELECT * FROM tasks 
       WHERE user_id = ? AND status != 'completed'
       ORDER BY 
@@ -56,7 +54,7 @@ export const processTaskReminders = () => {
           WHEN 'low' THEN 3 
         END,
         due_date ASC
-    `).all(user.id);
+    `, [user.id]);
     
     if (tasks.length > 0) {
       sendMockEmail(user, tasks);

@@ -1,4 +1,4 @@
-import Database from 'better-sqlite3';
+import initSqlJs from 'sql.js';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import fs from 'fs';
@@ -6,10 +6,23 @@ import fs from 'fs';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 let db = null;
+let SQL = null;
 
 export const getDatabase = () => {
   if (!db) {
-    const dbPath = process.env.DATABASE_PATH || path.join(__dirname, '../../data/tasks.db');
+    throw new Error('Database not initialized. Call initializeDatabase first.');
+  }
+  return db;
+};
+
+export const initializeDatabase = async () => {
+  if (db) return db;
+  
+  SQL = await initSqlJs();
+  
+  const dbPath = process.env.DATABASE_PATH;
+  
+  if (dbPath && dbPath !== ':memory:') {
     const dbDir = path.dirname(dbPath);
     
     // Ensure directory exists
@@ -17,17 +30,20 @@ export const getDatabase = () => {
       fs.mkdirSync(dbDir, { recursive: true });
     }
     
-    db = new Database(dbPath);
-    db.pragma('journal_mode = WAL');
+    // Load existing database if it exists
+    if (fs.existsSync(dbPath)) {
+      const fileBuffer = fs.readFileSync(dbPath);
+      db = new SQL.Database(fileBuffer);
+    } else {
+      db = new SQL.Database();
+    }
+  } else {
+    // In-memory database
+    db = new SQL.Database();
   }
-  return db;
-};
-
-export const initializeDatabase = async () => {
-  const database = getDatabase();
   
   // Create users table
-  database.exec(`
+  db.run(`
     CREATE TABLE IF NOT EXISTS users (
       id TEXT PRIMARY KEY,
       email TEXT UNIQUE NOT NULL,
@@ -39,7 +55,7 @@ export const initializeDatabase = async () => {
   `);
   
   // Create tasks table
-  database.exec(`
+  db.run(`
     CREATE TABLE IF NOT EXISTS tasks (
       id TEXT PRIMARY KEY,
       user_id TEXT NOT NULL,
@@ -55,19 +71,66 @@ export const initializeDatabase = async () => {
   `);
   
   // Create indexes for better query performance
-  database.exec(`
-    CREATE INDEX IF NOT EXISTS idx_tasks_user_id ON tasks(user_id);
-    CREATE INDEX IF NOT EXISTS idx_tasks_status ON tasks(status);
-    CREATE INDEX IF NOT EXISTS idx_tasks_due_date ON tasks(due_date);
-    CREATE INDEX IF NOT EXISTS idx_users_email ON users(email);
-  `);
+  db.run(`CREATE INDEX IF NOT EXISTS idx_tasks_user_id ON tasks(user_id)`);
+  db.run(`CREATE INDEX IF NOT EXISTS idx_tasks_status ON tasks(status)`);
+  db.run(`CREATE INDEX IF NOT EXISTS idx_tasks_due_date ON tasks(due_date)`);
+  db.run(`CREATE INDEX IF NOT EXISTS idx_users_email ON users(email)`);
   
-  return database;
+  // Save to file if using file-based storage
+  saveDatabase();
+  
+  return db;
+};
+
+export const saveDatabase = () => {
+  const dbPath = process.env.DATABASE_PATH;
+  if (db && dbPath && dbPath !== ':memory:') {
+    const data = db.export();
+    const buffer = Buffer.from(data);
+    fs.writeFileSync(dbPath, buffer);
+  }
 };
 
 export const closeDatabase = () => {
   if (db) {
+    saveDatabase();
     db.close();
     db = null;
   }
+};
+
+// Helper function to prepare and run SQL statements
+export const dbRun = (sql, params = []) => {
+  const database = getDatabase();
+  database.run(sql, params);
+  saveDatabase();
+};
+
+// Helper function to get a single row
+export const dbGet = (sql, params = []) => {
+  const database = getDatabase();
+  const stmt = database.prepare(sql);
+  stmt.bind(params);
+  
+  if (stmt.step()) {
+    const row = stmt.getAsObject();
+    stmt.free();
+    return row;
+  }
+  stmt.free();
+  return undefined;
+};
+
+// Helper function to get all rows
+export const dbAll = (sql, params = []) => {
+  const database = getDatabase();
+  const stmt = database.prepare(sql);
+  stmt.bind(params);
+  
+  const rows = [];
+  while (stmt.step()) {
+    rows.push(stmt.getAsObject());
+  }
+  stmt.free();
+  return rows;
 };
