@@ -72,7 +72,7 @@ const TaskForm = ({ task, onSubmit, onCancel }) => {
 
       {/* Title */}
       <div>
-        <label htmlFor="title" className="block text-sm font-medium text-gray-700">
+        <label htmlFor="title" className="block text-sm font-medium text-gray-700 mb-1">
           Title <span className="text-red-500" aria-hidden="true">*</span>
         </label>
         <input
@@ -81,7 +81,7 @@ const TaskForm = ({ task, onSubmit, onCancel }) => {
           type="text"
           value={formData.title}
           onChange={handleChange}
-          className={`mt-1 ${errors.title ? 'border-red-500' : ''}`}
+          className={`mt-1 ${errors.title ? 'input-error' : ''}`}
           placeholder="Enter task title"
           aria-required="true"
           aria-invalid={!!errors.title}
@@ -89,7 +89,7 @@ const TaskForm = ({ task, onSubmit, onCancel }) => {
           disabled={isSubmitting}
         />
         {errors.title && (
-          <p id="title-error" className="mt-1 text-sm text-red-600" role="alert">
+          <p id="title-error" className="mt-1.5 text-sm text-red-600" role="alert">
             {errors.title}
           </p>
         )}
@@ -97,7 +97,7 @@ const TaskForm = ({ task, onSubmit, onCancel }) => {
 
       {/* Description */}
       <div>
-        <label htmlFor="description" className="block text-sm font-medium text-gray-700">
+        <label htmlFor="description" className="block text-sm font-medium text-gray-700 mb-1">
           Description
         </label>
         <textarea
@@ -106,14 +106,14 @@ const TaskForm = ({ task, onSubmit, onCancel }) => {
           value={formData.description}
           onChange={handleChange}
           rows={3}
-          className={`mt-1 ${errors.description ? 'border-red-500' : ''}`}
+          className={`mt-1 ${errors.description ? 'input-error' : ''}`}
           placeholder="Enter task description (optional)"
           aria-invalid={!!errors.description}
           aria-describedby={errors.description ? 'description-error' : undefined}
           disabled={isSubmitting}
         />
         {errors.description && (
-          <p id="description-error" className="mt-1 text-sm text-red-600" role="alert">
+          <p id="description-error" className="mt-1.5 text-sm text-red-600" role="alert">
             {errors.description}
           </p>
         )}

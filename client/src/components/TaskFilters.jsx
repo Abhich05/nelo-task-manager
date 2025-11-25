@@ -55,14 +55,14 @@ const TaskFilters = ({ filters, onFilterChange, onSearch }) => {
     <div className="card space-y-4">
       <div className="flex flex-col lg:flex-row gap-4">
         {/* Search input */}
-        <div className="flex-1">
+        <div className="flex-1 min-w-0">
           <label htmlFor="search" className="sr-only">
             Search tasks
           </label>
           <div className="relative">
             <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
               <svg
-                className="h-5 w-5 text-gray-400"
+                className="h-4 w-4 text-gray-500"
                 fill="none"
                 stroke="currentColor"
                 viewBox="0 0 24 24"
@@ -82,14 +82,14 @@ const TaskFilters = ({ filters, onFilterChange, onSearch }) => {
               placeholder="Search tasks..."
               value={searchInput}
               onChange={handleSearchChange}
-              className="pl-10"
+              className="input-search"
               aria-label="Search tasks by title or description"
             />
           </div>
         </div>
 
         {/* Status filter */}
-        <div className="sm:w-40">
+        <div className="w-full sm:w-44">
           <label htmlFor="status-filter" className="sr-only">
             Filter by status
           </label>
@@ -107,7 +107,7 @@ const TaskFilters = ({ filters, onFilterChange, onSearch }) => {
         </div>
 
         {/* Priority filter */}
-        <div className="sm:w-40">
+        <div className="w-full sm:w-44">
           <label htmlFor="priority-filter" className="sr-only">
             Filter by priority
           </label>
@@ -125,7 +125,7 @@ const TaskFilters = ({ filters, onFilterChange, onSearch }) => {
         </div>
 
         {/* Sort by */}
-        <div className="sm:w-44">
+        <div className="w-full sm:w-48">
           <label htmlFor="sort-filter" className="sr-only">
             Sort by
           </label>
@@ -152,11 +152,15 @@ const TaskFilters = ({ filters, onFilterChange, onSearch }) => {
 
       {/* Clear filters button */}
       {hasActiveFilters && (
-        <div className="flex justify-end">
+        <div className="flex justify-end pt-2">
           <button
             onClick={handleClearFilters}
-            className="text-sm text-primary-600 hover:text-primary-700 font-medium"
+            className="inline-flex items-center gap-1.5 text-sm text-primary-600 hover:text-primary-700 font-medium transition-colors"
+            type="button"
           >
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+            </svg>
             Clear all filters
           </button>
         </div>

@@ -12,9 +12,11 @@ const Dashboard = () => {
   const [editingTask, setEditingTask] = useState(null);
   const [showCronPanel, setShowCronPanel] = useState(false);
 
+  // Fetch tasks only on initial mount
   useEffect(() => {
     fetchTasks();
-  }, [fetchTasks]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const handleSearch = useCallback((searchTerm) => {
     updateFilters({ search: searchTerm });

@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useCallback } from 'react';
+import { createContext, useContext, useState, useCallback, useRef } from 'react';
 import api from '../services/api';
 
 const TaskContext = createContext(null);
@@ -23,12 +23,16 @@ export const TaskProvider = ({ children }) => {
     sortOrder: 'desc'
   });
 
+  // Use ref to access current filters without causing re-renders
+  const filtersRef = useRef(filters);
+  filtersRef.current = filters;
+
   const fetchTasks = useCallback(async (customFilters = {}) => {
     setLoading(true);
     setError(null);
     try {
       const params = new URLSearchParams();
-      const appliedFilters = { ...filters, ...customFilters };
+      const appliedFilters = { ...filtersRef.current, ...customFilters };
       
       if (appliedFilters.status) params.append('status', appliedFilters.status);
       if (appliedFilters.priority) params.append('priority', appliedFilters.priority);
@@ -46,7 +50,7 @@ export const TaskProvider = ({ children }) => {
     } finally {
       setLoading(false);
     }
-  }, [filters]);
+  }, []);
 
   const getTask = useCallback(async (id) => {
     try {
